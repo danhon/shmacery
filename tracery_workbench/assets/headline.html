@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Draft assembly</title>
+  <link rel="stylesheet" href="/headline.css">
+  <script src="/headline.js" defer></script>
+</head>
+<body>
+  <header class="masthead shell">
+    <div class="masthead-line">
+      <a class="brand" id="project-title" href="/" data-project-link>Shmacery</a>
+      <a class="workbench" href="/" data-project-link>Grammar workbench <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="introduction">
+      <h1>Draft<br class="mobile-break"> assembly<span>.</span></h1>
+      <p>Watch a draft take shape, one grammar choice at a time.</p>
+    </div>
+  </header>
+  <main class="shell">
+    <label id="project-field" class="project-field" hidden>Grammar <select id="project"></select></label>
+    <form id="draw-form" class="draw-form">
+      <label for="format" id="format-field">Format
+        <select id="format" name="format" disabled><option value="auto">All formats</option></select>
+      </label>
+      <label for="seed">Seed
+        <input id="seed" name="seed" type="number" inputmode="numeric" required min="0" max="4294967295" step="1" value="8" disabled>
+      </label>
+      <button class="subtle" id="use-seed" type="submit" disabled>Use seed</button>
+      <button class="action" id="new-draw" type="button" disabled>New draft <span aria-hidden="true">↗</span></button>
+    </form>
+    <p id="alert" role="status" class="alert">Loading the grammar…</p>
+
+    <section id="replay" aria-label="Draft replay" hidden>
+      <div class="mode-switch" role="group" aria-label="How to assemble the draft">
+        <button type="button" id="animate-mode" aria-pressed="true">Animate</button>
+        <button type="button" id="madlib-mode" aria-pressed="false">Mad Libs</button>
+        <button type="button" id="tree-mode" aria-pressed="false">Tree</button>
+      </div>
+      <section id="manual-tools" aria-label="Fill-in controls" hidden>
+        <p>Tap a blank to fill it. Shared values fill together.</p>
+        <div class="manual-actions">
+          <label><input type="checkbox" id="show-subrules"> Show subrules</label>
+          <button type="button" id="reset-blanks">Reset blanks</button>
+          <button type="button" id="fill-remaining" class="action">Fill remaining</button>
+        </div>
+        <p class="measure" id="manual-progress" role="status"></p>
+      </section>
+      <div class="replay-grid" id="replay-grid">
+        <section class="assembly" id="assembly" aria-labelledby="assembly-heading">
+          <header class="panel-head">
+            <div>
+              <p class="label" id="draft-format"></p>
+            <h2 id="assembly-heading">Draft in progress</h2>
+            </div>
+            <span id="draft-length" class="measure"></span>
+          </header>
+          <div id="choice-reel" class="choice-reel" aria-hidden="true" hidden></div>
+          <div id="draft-text" class="draft-text" aria-label="Draft text"></div>
+          <div class="signal" aria-hidden="true"><span id="signal-bar"></span></div>
+          <section class="variables" id="binds" aria-label="Saved values" hidden>
+            <h3>Saved values</h3>
+            <ul id="bindings"></ul>
+          </section>
+        </section>
+
+        <section class="trace-panel" aria-labelledby="trace-heading">
+          <header class="panel-head">
+            <div>
+              <p class="label">Expansion path</p>
+              <h2 id="trace-heading">Rules in motion</h2>
+            </div>
+            <span id="readout" class="measure"></span>
+          </header>
+          <div id="trace" class="trace"></div>
+          <div class="legend" aria-label="Legend">
+            <span class="choice">Rule</span>
+            <span class="binding">Saved</span>
+            <span class="reuse">Reused</span>
+          </div>
+        </section>
+      </div>
+
+      <section id="tree-explorer" class="tree-explorer" aria-labelledby="tree-heading" hidden>
+        <header class="panel-head">
+          <div><p class="label" id="tree-format"></p><h2 id="tree-heading">Expansion tree</h2></div>
+          <button type="button" id="tree-back">Back</button>
+        </header>
+        <label class="tree-search">Find a rule or value
+          <input type="search" id="tree-search">
+        </label>
+        <p class="tree-muted" id="tree-search-status" role="status" hidden></p>
+        <ul class="tree-results" id="tree-results" aria-label="Matching rules" hidden></ul>
+        <nav class="tree-path" id="tree-path" aria-label="Rule path"></nav>
+        <div class="tree-panes">
+          <ul class="tree-outline" id="tree-outline" role="list" aria-label="Expansion hierarchy"></ul>
+          <div class="tree-details" id="tree-details">
+            <div id="tree-related" class="tree-related" hidden></div>
+          </div>
+        </div>
+        <details class="tree-full"><summary>Read full draft</summary><p id="tree-draft"></p></details>
+      </section>
+
+      <section class="transport" id="transport" aria-label="Playback controls">
+        <div class="transport-buttons">
+          <button id="play" class="action" type="button">Play</button>
+          <button id="previous" type="button" aria-label="Previous step" title="Previous step">←</button>
+          <button id="next" type="button" aria-label="Next step" title="Next step">→</button>
+          <button id="finish" type="button">Final draft</button>
+        </div>
+        <label for="scrub" class="scrub-label"><span>Timeline</span><input id="scrub" type="range" min="0" max="1" step="1" value="0"></label>
+        <label for="speed" class="speed-label">Speed
+          <select id="speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        </label>
+      </section>
+
+      <section class="inspector" id="inspector" aria-labelledby="inspector-heading">
+        <header class="panel-head">
+          <div>
+            <p id="choice-kind" class="label"></p>
+            <h2 id="inspector-heading">Grammar choice</h2>
+          </div>
+          <a id="rule-link" href="/?view=source" hidden>View source <span aria-hidden="true">↗</span></a>
+        </header>
+        <div class="detail-grid">
+          <div><h3 id="pattern-label">Selected template</h3><pre id="pattern"></pre></div>
+          <div><h3 id="output-label">Expansion</h3><p id="expanded"></p></div>
+        </div>
+        <p id="rule-notes" class="rule-notes" hidden></p>
+      </section>
+    </section>
+    <noscript><p>Enable JavaScript to replay the grammar trace.</p></noscript>
+  </main>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  // Bind a visitor once so both sentences refer to the same character.
+  origin: '[visitor:#creature#]#notice#',
+  notice: [
+    '#visitor.a.capitalize# brought #merchandise# to #stall#. By closing, the #visitor# had traded it for #keepsake#.',
+    'At #stall#, #visitor.a# is offering #merchandise#. Ask the #visitor# about #keepsake#.',
+  ],
+  creature: ['moth', 'otter', 'crow', 'hedgehog'],
+  merchandise: ['a jar of moonlight', 'a map drawn in flour', 'a spool of quiet thunder'],
+  keepsake: ['an unfinished song', "a key to yesterday's weather", 'a tiny brass telescope'],
+  // The places corpus supplies the stall names in the bundled project.
+  stall: ['the night market'],
+}

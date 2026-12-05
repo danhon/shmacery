@@ -1,0 +1,6 @@
+{
+  'night-market': {
+    grammar_json: 'market.json5',
+    corpora: ['places.json5'],
+  },
+}
