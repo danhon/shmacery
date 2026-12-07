@@ -8,17 +8,81 @@ from pathlib import Path
 from threading import Lock
 from urllib.parse import parse_qs, urlsplit
 
+import tracery
+
 from .compiler import GenerationError, load_config, load_grammar, read_json5
-from .engine import REPORT_DRAWS, REPORT_SEED, Workbench
+from .engine import DraftFormat, REPORT_DRAWS, REPORT_SEED, Workbench
 
 
 ASSETS = Path(__file__).with_name("assets")
 DEMO_CONFIG = ASSETS / "demo" / "projects.json5"
 
 
+def family_formats(compiled, focus, project):
+    choices = compiled.rules.get(focus) if isinstance(focus, str) else None
+    if isinstance(choices, str):
+        choices = [choices]
+    if not isinstance(choices, list) or not choices:
+        raise GenerationError(f"Choose a nonempty focus rule for {project}")
+    formats = {}
+    for choice in choices:
+        invalid = f"Use direct family tags such as #farewell# in {focus} for {project}"
+        if not isinstance(choice, str):
+            raise GenerationError(invalid)
+        sections, errors = tracery.parse(choice)
+        if errors or len(sections) != 1 or sections[0]["type"] != 1:
+            raise GenerationError(invalid)
+        try:
+            tag = tracery.parse_tag(sections[0]["raw"])
+        except Exception as error:
+            # The pinned parser raises a plain Exception for malformed tags.
+            raise GenerationError(invalid) from error
+        family = tag["symbol"]
+        if tag["preactions"] or tag["modifiers"] or family not in compiled.rules:
+            raise GenerationError(invalid)
+        if family in {"auto", "other"}:
+            raise GenerationError(f"{family} is a reserved format name in {focus} for {project}")
+        title = family.replace("_", " ").replace("-", " ").capitalize()
+        formats[family] = DraftFormat(title, {focus: [choice]})
+    return formats
+
+
 def projects(config):
-    return {name: Workbench(load_config(config, name), title=name.replace("-", " ").title())
-            for name in read_json5(config)}
+    benches = {}
+    for name, settings in read_json5(config).items():
+        compiled = load_config(config, name)
+        group = settings.get("comparison_group")
+        if group is not None and (not compiled.threaded or not isinstance(group, str) or not group.strip()):
+            raise GenerationError(f"Set threaded to true and name a comparison group for {name}")
+        focus = settings.get("focus_rule")
+        formats = family_formats(compiled, focus, name) if focus is not None else {}
+        benches[name] = Workbench(compiled, title=name.replace("-", " ").title(), formats=formats,
+                                  comparison_group=group, focus_rule=focus)
+    return benches
+
+
+def comparison_members(benches, project):
+    group = benches[project].comparison_group
+    return [key for key, bench in benches.items() if group and bench.comparison_group == group]
+
+
+def compare_drafts(benches, project, seed, format_id, fit_only):
+    members = comparison_members(benches, project)
+    if len(members) < 2:
+        raise GenerationError("Choose a comparison group with at least two projects.")
+    drafts = []
+    for key in members:
+        bench = benches[key]
+        if format_id != "auto" and format_id not in bench.formats:
+            raise GenerationError(f"{bench.title} has no {format_id} family. Choose a family shared by the group.")
+        draft = bench.draft(seed, format_id, fit_only)
+        drafts.append({"project": key, "title": bench.title, "parts": draft["parts"]})
+    opening = None
+    if all(row["parts"] for row in drafts) and len({row["parts"][0] for row in drafts}) == 1:
+        opening = drafts[0]["parts"][0]
+        for row in drafts:
+            row["parts"] = row["parts"][1:]
+    return {"seed": seed, "shared_opening": opening, "drafts": drafts}
 
 
 def handler_for(workbenches, default, samples):
@@ -41,6 +105,8 @@ def handler_for(workbenches, default, samples):
                 policy = workbench.policy
                 documents[project] = {
                     "project": project, "default_project": default, "projects": choices,
+                    "can_compare": len(comparison_members(workbenches, project)) >= 2,
+                    "focus_rule": workbench.focus_rule,
                     "title": workbench.title, "threaded": workbench.threaded,
                     "presentation": workbench.presentation,
                     "policy": {"limit": policy.limit, "unit": policy.unit,
@@ -74,7 +140,7 @@ def handler_for(workbenches, default, samples):
             if request.path in assets:
                 self.send_content(200, *assets[request.path])
                 return
-            if request.path not in {"/api/grammar", "/api/draft"}:
+            if request.path not in {"/api/grammar", "/api/draft", "/api/compare"}:
                 self.send_json({"error": "Page not found."}, 404)
                 return
             try:
@@ -100,7 +166,10 @@ def handler_for(workbenches, default, samples):
                 self.send_json({"error": "Choose a known format and a seed from 0 to 4294967295."}, 400)
                 return
             try:
-                self.send_json(workbench.draft(seed, format_id, fit == "1"))
+                if request.path == "/api/compare":
+                    self.send_json(compare_drafts(workbenches, project, seed, format_id, fit == "1"))
+                else:
+                    self.send_json(workbench.draft(seed, format_id, fit == "1"))
             except GenerationError as error:
                 self.send_json({"error": str(error)}, 422)
 

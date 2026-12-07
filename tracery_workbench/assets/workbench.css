@@ -69,6 +69,9 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .draft-preview { margin: .82rem 0; padding: 1rem; background: var(--inset); border-radius: .45rem; border-left: .2rem solid var(--amber); }
 #draft-format { font-size: .79rem; font-weight: 700; }
 #draft-text { margin-top: .52rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: clamp(1rem, 2vw, 1.13rem); }
+#comparison h3 { margin-top: 1rem; }
+#comparison a { color: var(--accent); }
+#comparison p { overflow-wrap: anywhere; }
 .metrics { display: flex; flex-wrap: wrap; column-gap: .8rem; row-gap: .55rem; margin: .9rem 0; }
 .metrics > div { flex: 1 0 7rem; }
 .metrics dt { color: var(--quiet); font-size: .78rem; }

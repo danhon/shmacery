@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict, deque
 from collections.abc import Callable
 from dataclasses import dataclass
+from hashlib import sha256
 import random
 from threading import Lock
 
@@ -34,11 +35,12 @@ class DraftFormat:
 
 
 class TraceGrammar(tracery.Grammar):
-    def __init__(self, rules, formats, *, trace_bindings=False):
+    def __init__(self, rules, formats, *, trace_bindings=False, focus_rule=None):
         super().__init__(rules)
         self.add_modifiers(base_english)
         self.format = None
         self.formats = formats
+        self.focus_rule = focus_rule
         self.trace_bindings = trace_bindings
         self.roots = set()
         self.detached = []
@@ -64,7 +66,8 @@ class TraceGrammar(tracery.Grammar):
 
     def select_rule(self, key, node, errors):
         if self.format is None and key in self.formats:
-            self.format = key
+            if self.focus_rule is None or getattr(node.parent, "symbol", None) == self.focus_rule:
+                self.format = key
         if self.trace_bindings:
             parent = node.parent
             if parent.parent is None and parent not in self.roots:
@@ -162,6 +165,8 @@ class Workbench:
         policy: OutputPolicy = OutputPolicy(),
         default_format: str = "auto",
         presentation: dict | None = None,
+        comparison_group: str | None = None,
+        focus_rule: str | None = None,
     ):
         self.revision = compiled.revision
         self.rules = compiled.rules
@@ -171,6 +176,10 @@ class Workbench:
         self.policy = policy
         self.default_format = default_format
         self.presentation = presentation or {}
+        self.comparison_group = comparison_group
+        self.focus_rule = focus_rule
+        if focus_rule is not None:
+            self.revision = sha256(f"{compiled.revision}:{focus_rule}".encode()).hexdigest()[:12]
         self.choices = {
             name: [value] if isinstance(value, str) else
             [choice for choice in value if isinstance(choice, str)] if isinstance(value, list) else []
@@ -187,7 +196,7 @@ class Workbench:
         return {**self.rules, **self.formats[format_id].choices}
 
     def _expand(self, rules, *, trace=False):
-        grammar = TraceGrammar(rules, self.formats, trace_bindings=trace)
+        grammar = TraceGrammar(rules, self.formats, trace_bindings=trace, focus_rule=self.focus_rule)
         try:
             root = grammar.expand("#origin#")
         except RecursionError as error:

@@ -56,6 +56,23 @@ Paths are relative to the manifest. Inside each project, `directory` defaults to
 
 The `corpora` field can also be an object with a manifest-relative `corpora_directory` and a `corpora_files` array. The optional `threaded` setting defaults to `false`.
 
+## Compare variations of a conversation
+
+Give related threaded projects the same `comparison_group`. Each can load its own corpus for inputs such as the weather reading. A `focus_rule` names the rule that chooses a family. For example, a grammar with `exchange: ['#clock_check#', '#awkward_exit#']` can use this manifest.
+
+```json5
+{
+  cold: {grammar_json: 'dialogue.json', corpora: ['cold.json'], threaded: true,
+         comparison_group: 'mornings', focus_rule: 'exchange'},
+  mild: {grammar_json: 'dialogue.json', corpora: ['mild.json'], threaded: true,
+         comparison_group: 'mornings', focus_rule: 'exchange'},
+}
+```
+
+In **Compare projects**, enter a seed and choose **Run seed** to read every project's thread in manifest order. An identical opening appears once above the replies. When the openings differ, each appears in its own thread. Select a project title to inspect that draft's expansion tree.
+
+Choose a **Family** and run the seed to pin that branch while generating the rest of the draft normally. **All families** uses the grammar's original weights, including repeated choices. The focus rule takes direct tags naming existing rules, such as `#awkward_exit#`. To compare a focused family, include it in each project in the group. After editing a grammar or corpus, restart Shmacery and reopen the seeded URL.
+
 ## Run the tests
 
 ```sh

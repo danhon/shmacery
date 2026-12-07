@@ -19,6 +19,7 @@
     <label id="project-field" class="project-field" hidden>Grammar <select id="project"></select></label>
     <nav class="nav" aria-label="Workbench views">
       <button type="button" data-view="draft" aria-pressed="true">Draft lab</button>
+      <button type="button" data-view="compare" aria-pressed="false" hidden>Compare projects</button>
       <button type="button" data-view="report" aria-pressed="false">Length report</button>
       <button type="button" data-view="source" aria-pressed="false">Source &amp; lint</button>
       <button type="button" data-view="review" aria-pressed="false">Reviewed <span id="review-count">0</span></button>
@@ -28,16 +29,16 @@
     </nav>
     <p id="notice" class="notice" role="status">Loading the grammar…</p>
 
+    <form id="draft-form" class="panel toolbar" hidden>
+      <label id="format-field"><span id="format-label">Format</span><select id="format" name="format"></select></label>
+      <label>Seed<input id="seed" name="seed" type="number" min="0" max="4294967295" step="1" required></label>
+      <label class="check" id="fit-field"><input id="fit-only" type="checkbox"> <span id="fit-caption">Draw until the draft fits</span></label>
+      <div class="actions">
+        <button type="submit">Run seed</button>
+        <button type="button" class="primary" id="generate">Generate another</button>
+      </div>
+    </form>
     <section id="draft-view" aria-label="Draft lab" hidden>
-      <form id="draft-form" class="panel toolbar">
-        <label id="format-field">Format<select id="format" name="format"></select></label>
-        <label>Seed<input id="seed" name="seed" type="number" min="0" max="4294967295" step="1" required></label>
-        <label class="check" id="fit-field"><input id="fit-only" type="checkbox"> <span id="fit-caption">Draw until the draft fits</span></label>
-        <div class="actions">
-          <button type="submit">Run seed</button>
-          <button type="button" class="primary" id="generate">Generate another</button>
-        </div>
-      </form>
       <div class="draft-grid">
         <div class="panel">
           <div class="section-title">
@@ -84,6 +85,11 @@
           </section>
         </div>
       </div>
+    </section>
+
+    <section id="compare-view" aria-label="Compare projects" class="panel" hidden>
+      <h2>Compare projects</h2>
+      <div id="comparison" aria-live="polite"></div>
     </section>
 
     <section id="report-view" aria-label="Length report" hidden>

@@ -1,5 +1,5 @@
 const byId = id => document.getElementById(id);
-const views = ["draft", "report", "source", "review"];
+const views = ["draft", "compare", "report", "source", "review"];
 const format = byId("format");
 const seed = byId("seed");
 const fitOnly = byId("fit-only");
@@ -48,13 +48,41 @@ function updateUrl() {
 }
 
 function showView(name) {
+  if (name === "compare" && !grammar.can_compare) name = "draft";
   active = name;
   for (const view of views) {
     byId(`${view}-view`).hidden = view !== name;
     document.querySelector(`[data-view="${view}"]`).setAttribute("aria-pressed", view === name);
   }
+  byId("draft-form").hidden = name !== "draft" && name !== "compare";
+  if (name === "compare" && current) loadComparison(current);
   if (name === "review") renderReviews();
   updateUrl();
+}
+
+async function loadComparison(draft) {
+  const panel = byId("comparison");
+  panel.textContent = "Comparing drafts…";
+  const query = new URLSearchParams({...settings(draft), project: grammar.project});
+  try {
+    const data = await getJSON(`/api/compare?${query}`);
+    if (current !== draft || active !== "compare") return;
+    const content = document.createDocumentFragment();
+    if (data.shared_opening !== null) {
+      content.append(element("h3", "Shared opening"), element("p", data.shared_opening, "draft-preview"));
+    }
+    for (const row of data.drafts) {
+      const title = element("h3");
+      const link = element("a", row.title);
+      link.href = `?${new URLSearchParams({...settings(draft), view: "draft", project: row.project})}`;
+      title.append(link);
+      content.append(title);
+      for (const part of row.parts) content.append(element("p", part, "draft-preview"));
+    }
+    panel.replaceChildren(content);
+  } catch (error) {
+    if (current === draft && active === "compare") panel.textContent = error.message;
+  }
 }
 
 async function getJSON(path) {
@@ -126,6 +154,7 @@ function renderDraft(draft) {
   byId("tree").replaceChildren(root);
   byId("tree-toggle").textContent = "Expand all";
   selectNode(draft.tree, root.querySelector(".tree-node"));
+  if (active === "compare") loadComparison(draft);
   if (draft.fit_only && !draft.fits) announce("None of the 30 draws fit. Showing the final draw.");
   syncReviewControls();
   updateUrl();
@@ -406,6 +435,7 @@ async function boot() {
     storageKey = `${grammar.presentation.review_namespace || grammar.project}-workbench-${grammar.revision}`;
     document.title = `Shmacery · ${grammar.title}`;
     byId("project-title").textContent = grammar.title;
+    document.querySelector('[data-view="compare"]').hidden = !grammar.can_compare;
     if (grammar.presentation.rule_example) byId("rule-search").placeholder = `e.g. ${grammar.presentation.rule_example}`;
     byId("project-field").hidden = Object.keys(grammar.projects).length < 2;
     const project = byId("project");
@@ -435,7 +465,8 @@ async function boot() {
       position = saved?.position ?? -1;
       reviews = saved?.reviews || {};
     } catch {}
-    format.append(new Option("All formats", "auto"));
+    if (grammar.focus_rule) byId("format-label").textContent = "Family";
+    format.append(new Option(grammar.focus_rule ? "All families" : "All formats", "auto"));
     for (const [key, label] of Object.entries(grammar.formats)) format.append(new Option(label, key));
     byId("rule-count").textContent = `${Object.keys(grammar.source).length} rules`;
     const requestedRule = start.get("rule");
